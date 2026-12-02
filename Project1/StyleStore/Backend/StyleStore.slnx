@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="StyleStore.Api/StyleStore.Api.csproj" />
+  <Project Path="StyleStore.Tests/StyleStore.Tests.csproj" />
+</Solution>
