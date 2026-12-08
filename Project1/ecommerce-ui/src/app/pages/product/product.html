@@ -1,1 +1,69 @@
-<p>product works!</p>
+<h2>Product Management</h2>
+
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+  <button type="button" [disabled]="busy() || loading()" (click)="refresh()">Reload</button>
+}
+
+@if (!loading() && categories().length === 0) {
+  <p>Create a category before adding products.</p>
+}
+
+<form [formGroup]="form" (ngSubmit)="save()">
+  <label>Product name <input formControlName="productName" maxlength="150" required /></label>
+  <label>Price <input type="number" formControlName="price" min="0" max="99999999.99" step="0.01" required /></label>
+  <label>Stock quantity <input type="number" formControlName="stockQuantity" min="0" max="2147483647" step="1" required /></label>
+  <label>Category
+    <select formControlName="categoryId">
+      <option [ngValue]="0" disabled>Select a category</option>
+      @for (category of categories(); track category.categoryId) {
+        <option [ngValue]="category.categoryId">{{ category.categoryName }}</option>
+      }
+    </select>
+  </label>
+  <button type="submit" [disabled]="form.invalid || busy() || loading()">
+    {{ editingId() === null ? 'Add product' : 'Save product' }}
+  </button>
+  @if (editingId() !== null) {
+    <button type="button" [disabled]="busy()" (click)="cancelEdit()">Cancel edit</button>
+  }
+</form>
+
+@if (loading()) {
+  <p role="status">Loading products…</p>
+} @else if (products().length) {
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Category</th>
+        <th scope="col">Price</th>
+        <th scope="col">Stock</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of products(); track row.productId) {
+        <tr>
+          <td>{{ row.productName }}</td>
+          <td>{{ row.categoryName }}</td>
+          <td>{{ row.price | number: '1.2-2' }}</td>
+          <td>{{ row.stockQuantity }}</td>
+          <td>
+            <app-row-actions [disabled]="busy()" (edit)="edit(row)" (remove)="deleting.set(row)" />
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else if (!error()) {
+  <p>No products yet.</p>
+}
+
+@if (deleting(); as row) {
+  <p>
+    Delete {{ row.productName }}?
+    <button type="button" [disabled]="busy()" (click)="confirmDelete(row)">Confirm delete</button>
+    <button type="button" [disabled]="busy()" (click)="deleting.set(null)">Cancel</button>
+  </p>
+}

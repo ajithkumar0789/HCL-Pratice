@@ -1,20 +1,36 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
-export interface CategoryData {
-  categoryId: number;
+export interface CategoryRequest {
   categoryName: string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
-export class Category {
-  private apiUrl = 'https://localhost:7012/api/Categories';
+export interface CategoryData extends CategoryRequest {
+  categoryId: number;
+}
 
-  constructor(private http: HttpClient) {}
+@Injectable({ providedIn: 'root' })
+export class Category {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = '/api/Categories';
 
   getCategories() {
     return this.http.get<CategoryData[]>(this.apiUrl);
+  }
+
+  get(id: number) {
+    return this.http.get<CategoryData>(`${this.apiUrl}/${id}`);
+  }
+
+  create(request: CategoryRequest) {
+    return this.http.post<CategoryData>(this.apiUrl, request);
+  }
+
+  update(id: number, request: CategoryRequest) {
+    return this.http.put<void>(`${this.apiUrl}/${id}`, request);
+  }
+
+  delete(id: number) {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 }

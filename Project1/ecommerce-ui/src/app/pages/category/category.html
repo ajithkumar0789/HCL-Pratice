@@ -1,19 +1,49 @@
 <h2>Category Management</h2>
 
-<table border="1" cellpadding="10">
-  <thead>
-    <tr>
-      <th>Category ID</th>
-      <th>Category Name</th>
-    </tr>
-  </thead>
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+  <button type="button" [disabled]="busy() || loading()" (click)="refresh()">Reload</button>
+}
 
-  <tbody>
-    @for (category of categories(); track category.categoryId) {
+<form [formGroup]="form" (ngSubmit)="save()">
+  <label>Category name <input formControlName="categoryName" maxlength="100" required /></label>
+  <button type="submit" [disabled]="form.invalid || busy() || loading()">
+    {{ editingId() === null ? 'Add category' : 'Save category' }}
+  </button>
+  @if (editingId() !== null) {
+    <button type="button" [disabled]="busy()" (click)="cancelEdit()">Cancel edit</button>
+  }
+</form>
+
+@if (loading()) {
+  <p role="status">Loading categories…</p>
+} @else if (categories().length) {
+  <table>
+    <thead>
       <tr>
-        <td>{{ category.categoryId }}</td>
-        <td>{{ category.categoryName }}</td>
+        <th scope="col">Name</th>
+        <th scope="col">Actions</th>
       </tr>
-    }
-  </tbody>
-</table>
+    </thead>
+    <tbody>
+      @for (row of categories(); track row.categoryId) {
+        <tr>
+          <td>{{ row.categoryName }}</td>
+          <td>
+            <app-row-actions [disabled]="busy()" (edit)="edit(row)" (remove)="deleting.set(row)" />
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else if (!error()) {
+  <p>No categories yet.</p>
+}
+
+@if (deleting(); as row) {
+  <p>
+    Delete {{ row.categoryName }}?
+    <button type="button" [disabled]="busy()" (click)="confirmDelete(row)">Confirm delete</button>
+    <button type="button" [disabled]="busy()" (click)="deleting.set(null)">Cancel</button>
+  </p>
+}
