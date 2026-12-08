@@ -1,0 +1,19 @@
+<h2>Category Management</h2>
+
+<table border="1" cellpadding="10">
+  <thead>
+    <tr>
+      <th>Category ID</th>
+      <th>Category Name</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    @for (category of categories(); track category.categoryId) {
+      <tr>
+        <td>{{ category.categoryId }}</td>
+        <td>{{ category.categoryName }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
