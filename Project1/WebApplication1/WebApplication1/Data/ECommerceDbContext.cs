@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using WebApplication1.Models;
+using WebApplication1.Auth;
 
 namespace WebApplication1.Data;
 
@@ -36,6 +37,16 @@ public partial class ECommerceDbContext : DbContext
                 .HasForeignKey(d => d.CategoryId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Products__Catego__4CA06362");
+        });
+
+        modelBuilder.Entity<Account>(entity =>
+        {
+            entity.ToTable("Users", "dbo");
+            entity.HasIndex(account => account.NormalizedEmail).IsUnique();
+            entity.Property(account => account.Email).HasMaxLength(254);
+            entity.Property(account => account.NormalizedEmail).HasMaxLength(254);
+            entity.Property(account => account.PasswordHash).HasMaxLength(512);
+            entity.Property(account => account.Role).HasMaxLength(16);
         });
 
         OnModelCreatingPartial(modelBuilder);

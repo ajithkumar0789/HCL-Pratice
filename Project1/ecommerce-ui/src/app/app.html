@@ -1,11 +1,11 @@
 <h1>E-Commerce Management System</h1>
-
 <nav>
-  <a routerLink="/category">Categories</a>
-  |
-  <a routerLink="/product">Products</a>
+  @if (auth.session(); as session) {
+    <a [routerLink]="session.role === 'Admin' ? '/admin' : '/customer'">Portal</a>
+    <button type="button" (click)="logout()">Sign out</button>
+  } @else {
+    <a routerLink="/login">Sign in</a> | <a routerLink="/register">Register</a>
+  }
 </nav>
-
-<hr>
-
-<router-outlet></router-outlet>
+<hr />
+<router-outlet />

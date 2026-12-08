@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using WebApplication1.Exceptions;
 using WebApplication1.DTOs;
 using WebApplication1.Services;
@@ -18,6 +19,7 @@ public sealed class ProductsController(IProductService service) : ApiControllerB
         return entity is null ? Missing("Product", id) : entity;
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<ActionResult<ProductDto>> Create(ProductRequest request, CancellationToken cancellationToken)
     {
@@ -33,6 +35,7 @@ public sealed class ProductsController(IProductService service) : ApiControllerB
         }
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, ProductRequest request, CancellationToken cancellationToken)
     {
@@ -48,6 +51,7 @@ public sealed class ProductsController(IProductService service) : ApiControllerB
         }
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {

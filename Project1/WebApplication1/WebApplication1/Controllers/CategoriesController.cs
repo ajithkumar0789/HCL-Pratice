@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using WebApplication1.Exceptions;
 using WebApplication1.DTOs;
 using WebApplication1.Services;
@@ -18,6 +19,7 @@ public sealed class CategoriesController(ICategoryService service) : ApiControll
         return entity is null ? Missing("Category", id) : entity;
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<ActionResult<CategoryDto>> Create(CategoryRequest request, CancellationToken cancellationToken)
     {
@@ -25,6 +27,7 @@ public sealed class CategoriesController(ICategoryService service) : ApiControll
         return CreatedAtAction(nameof(Get), new { id = entity.CategoryId }, entity);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, CategoryRequest request, CancellationToken cancellationToken)
     {
@@ -32,6 +35,7 @@ public sealed class CategoriesController(ICategoryService service) : ApiControll
             ? Missing("Category", id) : NoContent();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {

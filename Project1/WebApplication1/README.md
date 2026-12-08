@@ -10,3 +10,21 @@ The .NET 10 API uses SQL Server. The Angular management screens are in the sibli
 Both `/api/Categories` and `/api/Products` support listing, reading by ID, creating, updating and deleting. Product responses include the category name. Prices accept at most two decimal places and stock quantities are nonnegative integers. Deleting a category with products returns HTTP 409.
 
 Run `dotnet test WebApplication1.slnx` from this directory and `npm test -- --watch=false` from the frontend directory.
+
+## Authentication setup
+
+Apply `sql/users.sql` to the same database as the catalog. Before starting the API, set a random signing key in the API's shell. In PowerShell 7, use:
+
+```powershell
+$env:Jwt__SigningKey = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+Keep the key outside source control and use HTTPS in deployed environments. The Angular session lives in memory and users sign in again after reloading. Access tokens expire after 30 minutes.
+
+Public registration creates a Customer. To grant Admin access, use a trusted SQL Server operator to update the role of a specific registered account using its normalized email. Sign in again to obtain a token with the new role.
+
+```sql
+UPDATE dbo.Users SET Role = N'Admin' WHERE NormalizedEmail = N'ADMIN@EXAMPLE.TEST';
+```
+
+The admin portal manages the catalog. Catalog reads are public and mutations require Admin. The customer portal reads the signed-in account from the protected API.
