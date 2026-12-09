@@ -57,4 +57,9 @@ public sealed class ProductsController(IProductService service) : ApiControllerB
     {
         return await service.DeleteAsync(id, cancellationToken) ? NoContent() : Missing("Product", id);
     }
+    [HttpGet("search")]
+    public Task<IReadOnlyList<ProductDto>> Search(
+    [FromQuery] ProductSearchQuery query,
+    CancellationToken cancellationToken) =>
+    service.SearchAsync(query, cancellationToken);
 }

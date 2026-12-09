@@ -7,33 +7,57 @@ using WebApplication1.Repositories;
 
 namespace WebApplication1.Services;
 
-public sealed class ProductService(IProductRepository repository, ICategoryRepository categories) : IProductService
+public sealed class ProductService(
+    IProductRepository repository,
+    ICategoryRepository categories) : IProductService
 {
-    public async Task<IReadOnlyList<ProductDto>> ListAsync(CancellationToken cancellationToken) =>
-        (await repository.ListAsync(cancellationToken)).Select(ToDto).ToArray();
-
-    public async Task<ProductDto?> FindAsync(int id, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ProductDto>> ListAsync(
+        CancellationToken cancellationToken)
     {
-        var entity = await repository.FindAsync(id, cancellationToken);
-        return entity is null ? null : ToDto(entity);
+        var products = await repository.ListAsync(cancellationToken);
+        return products.Select(ToDto).ToArray();
     }
 
-    public async Task<ProductDto> CreateAsync(ProductRequest request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ProductDto>> SearchAsync(
+        ProductSearchQuery query,
+        CancellationToken cancellationToken)
     {
-        var entity = new Product();
-        await ApplyAsync(entity, request, cancellationToken);
-        repository.Add(entity);
+        var products = await repository.SearchAsync(query, cancellationToken);
+        return products.Select(ToDto).ToArray();
+    }
+
+    public async Task<ProductDto?> FindAsync(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var product = await repository.FindAsync(id, cancellationToken);
+        return product is null ? null : ToDto(product);
+    }
+
+    public async Task<ProductDto> CreateAsync(
+        ProductRequest request,
+        CancellationToken cancellationToken)
+    {
+        var product = new Product();
+        await ApplyAsync(product, request, cancellationToken);
+
+        repository.Add(product);
         await SaveAsync(cancellationToken);
-        return ToDto(entity);
+
+        return ToDto(product);
     }
 
-    public async Task<ProductDto?> UpdateAsync(int id, ProductRequest request, CancellationToken cancellationToken)
+    public async Task<ProductDto?> UpdateAsync(
+        int id,
+        ProductRequest request,
+        CancellationToken cancellationToken)
     {
-        var entity = await repository.FindAsync(id, cancellationToken);
-        if (entity is null)
+        var product = await repository.FindAsync(id, cancellationToken);
+        if (product is null)
             return null;
 
-        await ApplyAsync(entity, request, cancellationToken);
+        await ApplyAsync(product, request, cancellationToken);
+
         try
         {
             await SaveAsync(cancellationToken);
@@ -42,16 +66,20 @@ public sealed class ProductService(IProductRepository repository, ICategoryRepos
         {
             return null;
         }
-        return ToDto(entity);
+
+        return ToDto(product);
     }
 
-    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var entity = await repository.FindAsync(id, cancellationToken);
-        if (entity is null)
+        var product = await repository.FindAsync(id, cancellationToken);
+        if (product is null)
             return false;
 
-        repository.Remove(entity);
+        repository.Remove(product);
+
         try
         {
             await repository.SaveAsync(cancellationToken);
@@ -60,18 +88,24 @@ public sealed class ProductService(IProductRepository repository, ICategoryRepos
         {
             return false;
         }
+
         return true;
     }
 
-    private async Task ApplyAsync(Product entity, ProductRequest request, CancellationToken cancellationToken)
+    private async Task ApplyAsync(
+        Product product,
+        ProductRequest request,
+        CancellationToken cancellationToken)
     {
-        var category = await categories.FindAsync(request.CategoryId, cancellationToken)
+        var category = await categories.FindAsync(
+            request.CategoryId, cancellationToken)
             ?? throw new InvalidCategoryException();
-        entity.ProductName = request.ProductName.Trim();
-        entity.Price = request.Price;
-        entity.StockQuantity = request.StockQuantity;
-        entity.CategoryId = category.CategoryId;
-        entity.Category = category;
+
+        product.ProductName = request.ProductName.Trim();
+        product.Price = request.Price;
+        product.StockQuantity = request.StockQuantity;
+        product.CategoryId = category.CategoryId;
+        product.Category = category;
     }
 
     private async Task SaveAsync(CancellationToken cancellationToken)
@@ -80,12 +114,19 @@ public sealed class ProductService(IProductRepository repository, ICategoryRepos
         {
             await repository.SaveAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 547 })
+        catch (DbUpdateException exception)
+            when (exception.InnerException is SqlException { Number: 547 })
         {
             throw new InvalidCategoryException();
         }
     }
 
-    private static ProductDto ToDto(Product entity) =>
-        new(entity.ProductId, entity.ProductName, entity.Price, entity.StockQuantity, entity.CategoryId, entity.Category.CategoryName);
+    private static ProductDto ToDto(Product product) =>
+        new(
+            product.ProductId,
+            product.ProductName,
+            product.Price,
+            product.StockQuantity,
+            product.CategoryId,
+            product.Category.CategoryName);
 }

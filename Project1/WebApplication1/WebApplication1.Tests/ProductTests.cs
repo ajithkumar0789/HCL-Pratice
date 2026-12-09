@@ -35,6 +35,28 @@ public sealed class ProductTests
     }
 
     [Fact]
+    public async Task SearchPassesQueryToRepositoryAndMapsResults()
+    {
+        var query = new ProductSearchQuery
+        {
+            Search = "Notebook", CategoryId = 3, Sort = "price-desc", Page = 2, PageSize = 5
+        };
+        var product = new Product
+        {
+            ProductId = 7, ProductName = "Notebook", CategoryId = 3, Category = Office,
+            Price = 4.50m, StockQuantity = 5
+        };
+        repository.Setup(r => r.SearchAsync(query, default)).ReturnsAsync([product]);
+
+        var result = Assert.Single(await Controller.Search(query, default));
+
+        Assert.Equal(7, result.ProductId);
+        Assert.Equal("Office", result.CategoryName);
+        repository.Verify(r => r.SearchAsync(query, default), Times.Once);
+    }
+
+
+    [Fact]
     public async Task CreateSavesTrimmedDataAndReturnsTheNewLocation()
     {
         categories.Setup(r => r.FindAsync(3, default)).ReturnsAsync(Office);

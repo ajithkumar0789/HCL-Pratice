@@ -4,8 +4,8 @@ The .NET 10 API uses SQL Server. The Angular management screens are in the sibli
 
 1. Create a development database in SQL Server. The default connection targets `E-Commerce` on `localhost\SQLEXPRESS01` using Windows authentication. Set the `ConnectionStrings__DefaultConnection` environment variable to use another instance or database.
 2. From this directory, run `sqlcmd -S "localhost\SQLEXPRESS01" -E -C -d "E-Commerce" -b -i sql/schema.sql` with the server and database for your connection. The script creates missing tables and the category lookup index. Run `sql/crud-and-joins.sql` against that database to practice CRUD, inner joins and left joins in a rolled-back transaction.
-3. Run `dotnet run --project WebApplication1 --launch-profile http`.
-4. From `../ecommerce-ui`, run `npm ci` and `npm start`, then open http://localhost:4200. The development server forwards `/api` to port 5162. For deployment, serve the Angular app and API on the same origin or configure your host to forward `/api`.
+3. Apply `sql/users.sql` and then `sql/cart.sql` in that database. Configure the JWT signing key under Authentication setup, then run `dotnet run --project WebApplication1 --launch-profile https`.
+4. From `../ecommerce-ui`, run `npm ci` and `npm start`, then open http://localhost:4200. The development server forwards `/api` to `https://localhost:7012` and accepts the local development certificate. For deployment, serve the Angular app and API on the same origin or configure your host to forward `/api`.
 
 Both `/api/Categories` and `/api/Products` support listing, reading by ID, creating, updating and deleting. Product responses include the category name. Prices accept at most two decimal places and stock quantities are nonnegative integers. Deleting a category with products returns HTTP 409.
 
