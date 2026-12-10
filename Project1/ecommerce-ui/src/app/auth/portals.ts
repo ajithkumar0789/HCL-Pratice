@@ -1,7 +1,8 @@
-import { AsyncPipe, DecimalPipe } from '@angular/common';
+import { AsyncPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import {
   BehaviorSubject,
@@ -16,6 +17,7 @@ import {
 } from 'rxjs';
 import { CartService } from '../services/cart';
 import { Category } from '../services/category';
+import { OrderService } from '../services/order';
 import { Product } from '../services/product';
 import { Auth } from './session';
 
@@ -46,7 +48,7 @@ function load<T>(request: Observable<T>, message: string): Observable<LoadState<
 export class AdminPortal {}
 
 @Component({
-  imports: [AsyncPipe, DecimalPipe],
+  imports: [AsyncPipe, DatePipe, DecimalPipe, ReactiveFormsModule],
   template: `
     <h2>Customer portal</h2>
     <p>Signed in as {{ auth.session()?.email }}.</p>
@@ -178,6 +180,55 @@ export class AdminPortal {}
           }
 
           <p><strong>Total:</strong> {{ state.data.total | number: '1.2-2' }}</p>
+          @if (state.data.items.length) {
+            <h4>Checkout</h4>
+            <form [formGroup]="checkoutForm" (ngSubmit)="checkout()">
+              <label>
+                <span><input type="checkbox" formControlName="simulatePaymentFailure" /> Simulate payment failure</span>
+              </label>
+              <button type="submit" [disabled]="busy()">Place order</button>
+            </form>
+          }
+        }
+      }
+    }
+
+    @if (checkoutError()) {
+      <p role="alert">{{ checkoutError() }}</p>
+    }
+    @if (placedOrderId(); as orderId) {
+      <p role="status">Order #{{ orderId }} placed successfully.</p>
+    }
+
+    <h3>Order history</h3>
+    @if (orders$ | async; as state) {
+      @switch (state.status) {
+        @case ('loading') {
+          <p role="status">Loading your orders…</p>
+        }
+        @case ('error') {
+          <p role="alert">{{ state.message }}</p>
+          <button type="button" (click)="reloadOrders()">Retry order history</button>
+        }
+        @case ('ready') {
+          @for (order of state.data; track order.orderId) {
+            <details>
+              <summary>
+                Order #{{ order.orderId }} · {{ order.orderDateUtc | date: 'mediumDate' }}
+                · {{ order.status }} · {{ order.totalAmount | number: '1.2-2' }}
+              </summary>
+              <ul>
+                @for (item of order.items; track item.productId) {
+                  <li>
+                    Product #{{ item.productId }} · Quantity {{ item.quantity }}
+                    · {{ item.lineTotal | number: '1.2-2' }}
+                  </li>
+                }
+              </ul>
+            </details>
+          } @empty {
+            <p>You haven’t placed any orders yet.</p>
+          }
         }
       }
     }
@@ -188,12 +239,23 @@ export class CustomerPortal {
   private readonly products = inject(Product);
   private readonly categories = inject(Category);
   private readonly cart = inject(CartService);
+  private readonly orders = inject(OrderService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pageSize = 10;
   readonly page = signal(1);
   readonly busy = signal(false);
   readonly cartError = signal('');
+
+  readonly checkoutForm = inject(FormBuilder).nonNullable.group({
+    simulatePaymentFailure: false,
+  });
+  readonly checkoutError = signal('');
+  readonly placedOrderId = signal<number | null>(null);
+  private readonly orderRefresh = new BehaviorSubject<void>(undefined);
+  readonly orders$ = this.orderRefresh.pipe(
+    switchMap(() => load(this.orders.getHistory(), 'Unable to load your orders.')),
+  );
 
   private readonly query = new BehaviorSubject({
     search: '',
@@ -260,6 +322,35 @@ export class CustomerPortal {
   remove(productId: number) {
     this.runCartAction(this.cart.remove(productId));
   }
+
+  reloadOrders() {
+    this.orderRefresh.next();
+  }
+
+  checkout() {
+    if (this.busy() || this.checkoutForm.invalid) return;
+
+    this.busy.set(true);
+    this.checkoutError.set('');
+    this.placedOrderId.set(null);
+
+    const { simulatePaymentFailure } = this.checkoutForm.getRawValue();
+    this.orders.checkout(simulatePaymentFailure).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.busy.set(false)),
+    ).subscribe({
+      next: order => {
+        this.checkoutForm.reset();
+        this.placedOrderId.set(order.orderId);
+        this.reloadCart();
+        this.reloadOrders();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.checkoutError.set(error.error?.message ?? 'Unable to place your order.');
+      },
+    });
+  }
+
 
   private runCartAction(request: Observable<void>) {
     if (this.busy()) return;

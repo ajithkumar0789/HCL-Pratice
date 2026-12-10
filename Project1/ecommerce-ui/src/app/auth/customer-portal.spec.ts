@@ -45,6 +45,7 @@ describe('Customer catalog and cart', () => {
 
     http.expectOne('/api/Categories').flush([{ categoryId: 1, categoryName: 'Electronics' }]);
     products().flush([laptop]);
+    http.expectOne({ method: 'GET', url: '/api/Orders' }).flush([]);
     cart();
   });
 
@@ -86,6 +87,53 @@ describe('Customer catalog and cart', () => {
     cart();
     expect(fixture.nativeElement.textContent).toContain('Your cart is empty.');
   });
+
+  it('places an order and refreshes the cart and order history', () => {
+    click('Add to cart');
+    http.expectOne({ method: 'POST', url: '/api/Cart/items' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    cart(1);
+
+    click('Place order');
+    const checkout = http.expectOne({ method: 'POST', url: '/api/Orders/checkout' });
+    expect(checkout.request.body).toEqual({ simulatePaymentFailure: false });
+    const paidOrder = {
+      orderId: 12,
+      orderDateUtc: '2026-12-10T10:00:00Z',
+      status: 'Paid',
+      totalAmount: 45000,
+      items: [{ productId: 1, quantity: 1, unitPrice: 45000, lineTotal: 45000 }],
+    };
+    checkout.flush(paidOrder, { status: 201, statusText: 'Created' });
+    http.expectOne({ method: 'GET', url: '/api/Orders' }).flush([paidOrder]);
+    cart();
+    expect(fixture.nativeElement.textContent).toContain('Order #12 placed successfully.');
+    expect(fixture.nativeElement.querySelector('summary')?.textContent).toContain('Paid');
+    expect(fixture.nativeElement.textContent).toContain('Your cart is empty.');
+  });
+
+  it('keeps the cart available when simulated payment fails', () => {
+    click('Add to cart');
+    http.expectOne({ method: 'POST', url: '/api/Cart/items' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    cart(1);
+
+    fixture.componentInstance.checkoutForm.setValue({ simulatePaymentFailure: true });
+    click('Place order');
+    const checkout = http.expectOne({ method: 'POST', url: '/api/Orders/checkout' });
+    expect(checkout.request.body).toEqual({ simulatePaymentFailure: true });
+    checkout.flush(
+      { message: 'The simulated payment failed. Your cart is still available.' },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('The simulated payment failed.');
+    expect(fixture.nativeElement.textContent).toContain('45,000.00');
+    http.expectNone('/api/Cart');
+    http.expectNone('/api/Orders');
+  });
+
 
   it('shows the stock error without refreshing the cart', () => {
     click('Add to cart');

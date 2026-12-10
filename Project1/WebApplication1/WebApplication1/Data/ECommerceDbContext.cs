@@ -12,12 +12,14 @@ public partial class ECommerceDbContext : DbContext
     }
 
     public virtual DbSet<Category> Categories { get; set; }
-
     public virtual DbSet<Product> Products { get; set; }
 
     public DbSet<Cart> Carts => Set<Cart>();
-
     public DbSet<CartItem> CartItems => Set<CartItem>();
+
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,8 +28,7 @@ public partial class ECommerceDbContext : DbContext
             entity.HasKey(category => category.CategoryId)
                 .HasName("PK__Categori__19093A0BB08BD37E");
 
-            entity.Property(category => category.CategoryName)
-                .HasMaxLength(100);
+            entity.Property(category => category.CategoryName).HasMaxLength(100);
         });
 
         modelBuilder.Entity<Product>(entity =>
@@ -35,11 +36,8 @@ public partial class ECommerceDbContext : DbContext
             entity.HasKey(product => product.ProductId)
                 .HasName("PK__Products__B40CC6CD1ECAF9D7");
 
-            entity.Property(product => product.Price)
-                .HasColumnType("decimal(10, 2)");
-
-            entity.Property(product => product.ProductName)
-                .HasMaxLength(150);
+            entity.Property(product => product.Price).HasColumnType("decimal(10, 2)");
+            entity.Property(product => product.ProductName).HasMaxLength(150);
 
             entity.HasOne(product => product.Category)
                 .WithMany(category => category.Products)
@@ -75,9 +73,7 @@ public partial class ECommerceDbContext : DbContext
         {
             entity.ToTable("CartItems", "dbo");
             entity.HasKey(item => item.CartItemId);
-
-            entity.HasIndex(item => new { item.CartId, item.ProductId })
-                .IsUnique();
+            entity.HasIndex(item => new { item.CartId, item.ProductId }).IsUnique();
 
             entity.HasOne(item => item.Cart)
                 .WithMany(cart => cart.Items)
@@ -90,6 +86,70 @@ public partial class ECommerceDbContext : DbContext
                 .HasForeignKey(item => item.ProductId)
                 .OnDelete(DeleteBehavior.NoAction)
                 .HasConstraintName("FK_CartItems_Products");
+        });
+
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.ToTable("Orders", "dbo");
+            entity.HasKey(order => order.OrderId).HasName("PK_Orders");
+
+            entity.Property(order => order.OrderDateUtc)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.Property(order => order.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Pending");
+
+            entity.Property(order => order.TotalAmount).HasPrecision(18, 2);
+
+            entity.HasOne<Account>()
+                .WithMany()
+                .HasForeignKey(order => order.UserId)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_Orders_Users");
+        });
+
+        modelBuilder.Entity<OrderItem>(entity =>
+        {
+            entity.ToTable("OrderItems", "dbo");
+            entity.HasKey(item => item.OrderItemId).HasName("PK_OrderItems");
+            entity.Property(item => item.UnitPrice).HasPrecision(10, 2);
+
+            entity.HasIndex(item => new { item.OrderId, item.ProductId })
+                .IsUnique()
+                .HasDatabaseName("UQ_OrderItems_Order_Product");
+
+            entity.HasOne(item => item.Order)
+                .WithMany(order => order.Items)
+                .HasForeignKey(item => item.OrderId)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_OrderItems_Orders");
+
+            entity.HasOne(item => item.Product)
+                .WithMany()
+                .HasForeignKey(item => item.ProductId)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_OrderItems_Products");
+        });
+
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.ToTable("Payments", "dbo");
+            entity.HasKey(payment => payment.PaymentId).HasName("PK_Payments");
+            entity.Property(payment => payment.Amount).HasPrecision(18, 2);
+
+            entity.Property(payment => payment.PaymentDateUtc)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasIndex(payment => payment.OrderId)
+                .IsUnique()
+                .HasDatabaseName("UQ_Payments_OrderId");
+
+            entity.HasOne(payment => payment.Order)
+                .WithOne(order => order.Payment)
+                .HasForeignKey<Payment>(payment => payment.OrderId)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_Payments_Orders");
         });
 
         OnModelCreatingPartial(modelBuilder);
