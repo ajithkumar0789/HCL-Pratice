@@ -16,7 +16,8 @@ export const routes: Routes = [
     path: 'admin', canActivate: [admin], canActivateChild: [admin],
     loadComponent: () => import('./auth/portals').then(page => page.AdminPortal),
     children: [
-      { path: '', redirectTo: 'category', pathMatch: 'full' },
+      { path: '', redirectTo: 'inventory', pathMatch: 'full' },
+      { path: 'inventory', loadComponent: () => import('./pages/inventory').then(page => page.InventoryPage) },
       { path: 'category', loadComponent: () => import('./pages/category/category').then(page => page.Category) },
       { path: 'product', loadComponent: () => import('./pages/product/product').then(page => page.Product) },
     ],

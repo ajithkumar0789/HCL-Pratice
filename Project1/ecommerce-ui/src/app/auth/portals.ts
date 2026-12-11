@@ -39,7 +39,7 @@ function load<T>(request: Observable<T>, message: string): Observable<LoadState<
   template: `
     <h2>Admin portal</h2>
     <nav>
-      <a routerLink="category">Categories</a> |
+      <a routerLink="inventory">Inventory</a> | <a routerLink="category">Categories</a> |
       <a routerLink="product">Products</a>
     </nav>
     <router-outlet />
