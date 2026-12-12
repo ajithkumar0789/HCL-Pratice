@@ -1,3 +1,4 @@
+import { apiError } from '../shared/api-error';
 import { AsyncPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
@@ -346,7 +347,7 @@ export class CustomerPortal {
         this.reloadOrders();
       },
       error: (error: HttpErrorResponse) => {
-        this.checkoutError.set(error.error?.message ?? 'Unable to place your order.');
+        this.checkoutError.set(apiError(error, 'Unable to place your order.'));
       },
     });
   }
@@ -364,7 +365,7 @@ export class CustomerPortal {
     ).subscribe({
       next: () => this.reloadCart(),
       error: (error: HttpErrorResponse) => {
-        this.cartError.set(error.error?.message ?? 'Unable to update your cart.');
+        this.cartError.set(apiError(error, 'Unable to update your cart.'));
       },
     });
   }

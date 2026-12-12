@@ -1,3 +1,4 @@
+import { apiError } from '../shared/api-error';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -111,7 +112,7 @@ export class InventoryPage {
       },
       error: (error: HttpErrorResponse) => {
         this.busy.set(false);
-        this.error.set(error.error?.message ?? 'Unable to adjust stock.');
+        this.error.set(apiError(error, 'Unable to adjust stock.'));
       },
     });
   }

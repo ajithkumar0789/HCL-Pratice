@@ -28,3 +28,11 @@ UPDATE dbo.Users SET Role = N'Admin' WHERE NormalizedEmail = N'ADMIN@EXAMPLE.TES
 ```
 
 The admin portal manages the catalog. Catalog reads are public and mutations require Admin. The customer portal reads the signed-in account from the protected API.
+
+## Quality checks
+
+Run `sql/quality-checks.sql` after the setup scripts to add the lookup indexes and check constraints, order totals, and payments. Empty results mean the checks found no problems.
+
+Run `dotnet test WebApplication1.slnx --collect "XPlat Code Coverage"` for .NET coverage. From the Angular directory, run `npm test -- --watch=false --coverage` for frontend coverage.
+
+Set `Cors__AllowedOrigins__0` to your deployed frontend origin if you host the API and frontend separately. The local default is `http://localhost:4200`.

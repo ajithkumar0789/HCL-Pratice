@@ -42,3 +42,24 @@ th, td {
 [role="alert"] {
   color: #a61b1b;
 }
+
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input, select {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 36rem) {
+  th, td {
+    padding-inline: 0.3rem;
+    overflow-wrap: anywhere;
+  }
+}
